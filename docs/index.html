@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Before / After</title>
+
+<link rel="stylesheet"
+  href="https://cdn.knightlab.com/libs/juxtapose/latest/css/juxtapose.css">
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; padding: 2rem; }
+  .wrap { max-width: 900px; margin: 0 auto; }
+  h1 { font-size: 1.25rem; margin-bottom: 1rem; }
+</style>
+
+<div class="wrap">
+  <h1>Before / After</h1>
+  <div id="compare"></div>
+  <noscript>Enable JavaScript to view the interactive slider. Images:
+    <img src="before.jpg" alt="Before" width="45%"> 
+    <img src="after.jpg"  alt="After"  width="45%">
+  </noscript>
+</div>
+
+<script src="https://cdn.knightlab.com/libs/juxtapose/latest/js/juxtapose.min.js"></script>
+<script>
+  // Initialize once DOM is ready
+  window.addEventListener('DOMContentLoaded', () => {
+    new juxtapose.JXSlider('#compare', [
+      { src: 'DownTownWest_Original.png', label: 'Downtown Before' },
+      { src: 'DownTownWest_Watercolor.png',  label: 'Downtown After'  }
+    ], {
+      animate: true,
+      showLabels: true,
+      showCredits: false,
+      startingPosition: '50%',
+      makeResponsive: true,
+      mode: 'horizontal'
+    });
+  });
+</script>
+</html>
