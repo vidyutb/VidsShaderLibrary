@@ -12,7 +12,7 @@ This is really just a personal library that I am making available to the public,
 <h2>Watercolor Shader </h2>
 The goal of the watercolor shader was to create a single pass post process material that could stylize a frame to emulate the paint washes and inklines that can be found in some styles of artwork. Here is a high level breakdown of the steps taken to achieve this effect:
 
-- Start with a tuny edge preserving smooth using a 3x3 bilateral kernel (goal here is to turn detail into paint washes)
+- Start with a tiny edge preserving smooth using a 3x3 bilateral kernel (goal here is to turn detail into paint washes)
 - Then we posterize to collapse the colors into a small pallete
 - Next we run a sobel edge mask to create the ink lines
 - Lastly we multiply in the paper and granulation noise textures and add some flow to perturb the surface
@@ -23,7 +23,7 @@ This shader is specifically tuned to be mobile friendly "out of the box" 😁 . 
 
 If on the other hand you wanna turn up the beauty knob and trade off performance just bump the kernel to a 5x5 or 7x7 if you really have the overhead and then use something like an anisotropic Kuwahara for a blur that is closer to a chunky brush patch. For something that is more temporally accurate (when you have a busy scene or high paced motion you want to perserve) you could try and run a screen space diffusion pass or accumulate the smoothed color (kinda how TAA works) to stabilize, if you get to the point of needing temporal consistency you would need to move this to a compute shader and use RDG to read the last frame otherwise you are forced to do a bunch of back and forth copying to render targets which is gonna tank perf in an real game setting.
 
-### [Before and After Slider](https://vidyutb.github.io/VidsShaderLibrary/)
+### [Water Color Image Comparison Sliders](https://vidyutb.github.io/VidsShaderLibrary/)
 
 <h3>Example Images</h3>
 
@@ -35,3 +35,4 @@ If on the other hand you wanna turn up the beauty knob and trade off performance
 - Bousseau et al., 2006 — “Interactive Watercolor Rendering with Temporal Coherence and Abstraction.” 
   - Link:  https://artis.inrialpes.fr/Publications/2006/BKTS06/watercolor.pdf
   - This link is what originally led me down this rabbit hole: https://artineering.io/styles/watercolor
+- The blue noise textures are from this site: https://blog.demofox.org/2018/08/07/tiled-blue-noise/

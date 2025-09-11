@@ -73,3 +73,11 @@ Plugins/**/Intermediate/*
 
 # Cache files for the editor to use
 DerivedDataCache/*
+
+# Ignoring a bunch of demo content I use for testing so I dont blow up the git repo
+Content/Downtown_West/*
+Content/MAEBeechForest/*
+Content/Namaqualand/*
+Content/Scene_Bazaar_Vol1/*
+Content/StylizedEgypt/*
+Content/WaterMill/*
