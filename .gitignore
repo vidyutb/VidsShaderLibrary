@@ -41,6 +41,9 @@
 *.VC.db
 *.VC.opendb
 .vsconfig
+.vscode/*
+*.code-workspace
+.ignore
 
 # Precompiled Assets
 SourceArt/**/*.png
@@ -81,6 +84,6 @@ Content/LevelPrototyping/*
 Content/MAEBeechForest/*
 Content/Namaqualand/*
 Content/Scene_Bazaar_Vol1/*
-Content/StylizedEgypt/*
+Content/Stylized_Egypt/*
 Content/ThirdPerson/*
 Content/WaterMill/*
