@@ -17,14 +17,21 @@ This is really just a personal library that I am making available to the public,
 
 
 <h2>Watercolor Shader </h2>
+
+A lot of this work is inspired by this paper: [Bousseau et al., 2006 — “Interactive Watercolor Rendering with Temporal Coherence and Abstraction.”] (https://artis.inrialpes.fr/Publications/2006/BKTS06/watercolor.pdf)
+
 The goal of the watercolor shader was to create a single pass post process material that could stylize a frame to emulate the paint washes and inklines that can be found in some styles of artwork. Here is a high level breakdown of the steps taken to achieve this effect:
 
-- Start with a tiny edge preserving smooth using a 3x3 bilateral kernel (goal here is to turn detail into paint washes)
-- Then we posterize to collapse the colors into a small pallete
+- Use post process buffer UV and derive view UV by normalizing buffer uv against camera view
+- Start with a tiny edge preserving smooth using a 3x3 bilateral kernel
+  - Gets us a cheap wash that reduces the really small details while still retaining the silhouette and high contrast boundaries
+- Then we posterize to collapse the colors into a small palette
+  - We want to compress the tones into flat shapes matching water color blocks as described in the paper below (Bousseau et al)
 - Next we run a sobel edge mask to create the ink lines
+  - This is specifically run on the luma values as its cheaper and more stable that doing it on RGB separately and combining
 - Lastly we multiply in the paper and granulation noise textures and add some flow to perturb the surface
 
-There was a lot of fiddling around I had to do with scene views and texel sizes and then also because of that I ended up mixing the scene uv and buffer uv's which made it behave really weird on non square aspect ratios. To fix that each scene sample is clamped to the camera's view rect and stepped in true buffer texels.
+As you can see from the pipeline description above it is conceptually very similar to the referenced paper but because I am doing a slightly simpler version in a single pass with no temporal tracking its slightly different. To get closer to the paper's output we will need to move to RDG/compute shaders which is something I intend on doing eventually!
 
 This shader is built to be mobile friendly "out of the box" 😁. Just a warning I have not tested it yet but will eventually get it tested and adapted for android devices running Vulkan mobile. If you plan to use it for other mobile targets and run into issues here is some advice:
 - Use as low resolution textures for the paper, grain, and flowmaps
@@ -37,7 +44,7 @@ If on the other hand you wanna turn up the beauty knob and trade off performance
 - Try this out with a laplace edge detection
 - Move to RDG + compute shader
 
-### [Comparison Sliders](https://vidyutb.github.io/VidsShaderLibrary/)
+### [Comparison Sliders](https://vidyutb.github.io/VidsShaderLibrary/#watercolor)
 
 <h3>Example Images</h3>
 
