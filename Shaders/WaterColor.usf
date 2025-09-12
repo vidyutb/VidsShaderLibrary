@@ -4,13 +4,13 @@ Watercolor PostProcess Effect
 SCALARS
 - float PosterizeSteps        // (num levels, >=2) Fewer means flatter and more graphic color blocks.
 - float BilateralStrength     // (0-1) Blend between original and edge-preserving smooth wash.
-- float SigmaS                // (1-2 px) Spatial radius used by smoothing kernel, changes perceived blur
+- float SigmaS                // (1-2 px) Blends spatial weights, higher produces softer results
 - float SigmaR                // (0.05-0.3) Range sensitivity, lower means preserves edges more strongly.
-- float EdgeWidthPx           // (0.7-2.0) Sobel sampling radius in pixels, controls line thickness.
+- float EdgeWidthPx           // (0.7-2.0) Sobel sampling radius in pixels
 - float EdgeThreshold         // (0-1) Minimum edge magnitude before inking, raise to reduce tiny lines.
-- float EdgeStrength          // (0-2) Amount of edge darkening/tint application.
+- float EdgeStrength          // (0-2) Edge activation after being normalized - 0.2-0.4 is recommended
 - float Desaturate            // (0-1) Push colors toward grayscale after all effects (artistic control).
-- float GammaAdjust           // (0.5-2.0) Simple post gamma to brighten/darken paint levels.
+- float GammaAdjust           // (0.5-2.0) Simple post gamma to brighten/darken paint levels
 
 VECTORS
 - float3 EdgeTint             // Color of the edges/lines for an inked effect
@@ -41,34 +41,30 @@ matching the color to the overall lighting of your scene will make it less prono
 {
     const uint PPId = 14;  // SceneTexture::PostProcessInput0
 
-    // Getting view sizes
-    float2 InvBuf         = View.BufferSizeAndInvSize.zw;              // 1 / BufferSize (buffer texels)
-    float2 ViewSizePx     = float2(View.ViewSizeAndInvSize.xy);        // view-rect size in pixels
-    float2 InvView        = float2(View.ViewSizeAndInvSize.zw);        // 1 / ViewSize
-    float2 ViewRectMinST  = float2(View.ViewRectMin.xy) * InvBuf;      // buffer-UV min of view-rect
-    float2 ViewRectSizeST = ViewSizePx * InvBuf;                        // buffer-UV size of view-rect
+    // View / buffer sizes
+    float2 InvBuf         = View.BufferSizeAndInvSize.zw;       // 1 / BufferSize (buffer texels)
+    float2 ViewSizePx     = float2(View.ViewSizeAndInvSize.xy); // view-rect size in pixels
+    float2 ViewRectMinST  = float2(View.ViewRectMin.xy) * InvBuf;
+    float2 ViewRectSizeST = ViewSizePx * InvBuf;
 
-    float Steps  = max(2.0, PosterizeSteps);
-    float SigR   = max(0.001, SigmaR);
-    float EdgePx = max(0.25, EdgeWidthPx);
+    // Parameters
+    half  Steps        = (half)max(2.0, PosterizeSteps);
+    half  SigR         = (half)max(0.001, SigmaR);
+    half  EdgePx       = (half)max(0.25, EdgeWidthPx);
+    half  BilatBlend   = (half)saturate(BilateralStrength);
+    half  EdgeThresh   = (half)saturate(EdgeThreshold);
+    half  EdgeStr      = (half)saturate(EdgeStrength);
+    half  Desat        = (half)saturate(Desaturate);
+    float Gamma        = max(0.001, GammaAdjust);
 
-    float2 uvB = GetDefaultSceneTextureUV(Parameters, PPId);  // buffer-UV in [0,1] for PostProcessInput0
-
-    // Get view UV in 0-1 space, that gets divided by camera rect for paper and grain tiling effects
+    // Buffer-UV of PP input and normalized "view UV" (0-1 over camera rect)
+    float2 uvB = GetDefaultSceneTextureUV(Parameters, PPId);
     float2 viewUV = (uvB - ViewRectMinST) / max(ViewRectSizeST, 1e-6);
-
-    // Author the flow offset in view UV then convert to buffer UV once
-    {
-        float2 fuv = viewUV * FlowUVScale;
-        float2 f   = Texture2DSample(FlowTex, FlowTexSampler, fuv).rg * 2.0 - 1.0; // [-1,1]
-        // small, resolution-aware offset in buffer-UV (1 px = InvBuf)
-        uvB += f * (FlowStrength * 1.5) * InvBuf;
-    }
 
     // Neighbor step in buffer-UV: EdgePx buffer texels
     float2 d = InvBuf * EdgePx;
 
-    // Center and neighbors - clamp each tap to the view rect
+    // Center and neighbors (clamped to view rect)
     float2 uv_c  = ClampSceneTextureUV(uvB,                               PPId);
     float2 uv_00 = ClampSceneTextureUV(uvB + float2(-d.x, -d.y),          PPId);
     float2 uv_01 = ClampSceneTextureUV(uvB + float2( 0.0 , -d.y),         PPId);
@@ -79,77 +75,95 @@ matching the color to the overall lighting of your scene will make it less prono
     float2 uv_21 = ClampSceneTextureUV(uvB + float2( 0.0 ,  d.y ),        PPId);
     float2 uv_22 = ClampSceneTextureUV(uvB + float2( d.x ,  d.y ),        PPId);
 
-    // Get base and neighbors from PP Input 0
-    float3 c   = SceneTextureLookup(uv_c,  PPId, false).rgb;
-    float3 c00 = SceneTextureLookup(uv_00, PPId, false).rgb;
-    float3 c01 = SceneTextureLookup(uv_01, PPId, false).rgb;
-    float3 c02 = SceneTextureLookup(uv_02, PPId, false).rgb;
-    float3 c10 = SceneTextureLookup(uv_10, PPId, false).rgb;
-    float3 c11 = c;
-    float3 c12 = SceneTextureLookup(uv_12, PPId, false).rgb;
-    float3 c20 = SceneTextureLookup(uv_20, PPId, false).rgb;
-    float3 c21 = SceneTextureLookup(uv_21, PPId, false).rgb;
-    float3 c22 = SceneTextureLookup(uv_22, PPId, false).rgb;
+    // Scene taps
+    half3 c   = (half3)SceneTextureLookup(uv_c,  PPId, false).rgb;
+    half3 c00 = (half3)SceneTextureLookup(uv_00, PPId, false).rgb;
+    half3 c01 = (half3)SceneTextureLookup(uv_01, PPId, false).rgb;
+    half3 c02 = (half3)SceneTextureLookup(uv_02, PPId, false).rgb;
+    half3 c10 = (half3)SceneTextureLookup(uv_10, PPId, false).rgb;
+    half3 c11 = c;
+    half3 c12 = (half3)SceneTextureLookup(uv_12, PPId, false).rgb;
+    half3 c20 = (half3)SceneTextureLookup(uv_20, PPId, false).rgb;
+    half3 c21 = (half3)SceneTextureLookup(uv_21, PPId, false).rgb;
+    half3 c22 = (half3)SceneTextureLookup(uv_22, PPId, false).rgb;
 
-    // Sobel on luma
-    const float3 Lw = float3(0.2126, 0.7152, 0.0722);
-    float lc  = dot(c, Lw);
-    float l00 = dot(c00, Lw), l01 = dot(c01, Lw), l02 = dot(c02, Lw);
-    float l10 = dot(c10, Lw),                l12 = dot(c12, Lw);
-    float l20 = dot(c20, Lw), l21 = dot(c21, Lw), l22 = dot(c22, Lw);
-    float gx = (-l00 - 2.0*l10 - l20) + (l02 + 2.0*l12 + l22);
-    float gy = (-l00 - 2.0*l01 - l02) + (l20 + 2.0*l21 + l22);
-    float edgeMag  = saturate(abs(gx) + abs(gy));
-    float edgeMask = saturate((edgeMag - EdgeThreshold) * (1.0 + EdgeStrength));
+    // Rec.709 luma
+    const half3 Lw = half3(0.2126h, 0.7152h, 0.0722h);
+    half lc  = dot(c, Lw);
+    half l00 = dot(c00, Lw), l01 = dot(c01, Lw), l02 = dot(c02, Lw);
+    half l10 = dot(c10, Lw),                 l12 = dot(c12, Lw);
+    half l20 = dot(c20, Lw), l21 = dot(c21, Lw), l22 = dot(c22, Lw);
+
+    // Sobel (normalize so 0-1 ~ weak-strong edge, invariant to EdgeWidthPx)
+    half gx = (-l00 - 2.0h*l10 - l20) + (l02 + 2.0h*l12 + l22);
+    half gy = (-l00 - 2.0h*l01 - l02) + (l20 + 2.0h*l21 + l22);
+    // Max sobel for a 0-1 step is 8; also scale by 1/EdgePx so thickness doesn't amplify edges
+    half kSobelNorm = (half)(1.0 / (8.0 * max((float)EdgePx, 0.25)));
+    half edgeMag    = saturate(length(half2(gx, gy)) * kSobelNorm);
+    half edgeMask   = saturate((edgeMag - EdgeThresh) / max(1e-3, (1.0h - EdgeThresh)));
 
     // 3x3 bilateral smoothing
-    float kRange = 1.0 / (2.0 * SigR * SigR);
-    float ws00 = 1.0, ws01 = 2.0, ws02 = 1.0;
-    float ws10 = 2.0, ws11 = 4.0, ws12 = 2.0;
-    float ws20 = 1.0, ws21 = 2.0, ws22 = 1.0;
-    float wr00 = rcp(1.0 + kRange * (l00 - lc)*(l00 - lc));
-    float wr01 = rcp(1.0 + kRange * (l01 - lc)*(l01 - lc));
-    float wr02 = rcp(1.0 + kRange * (l02 - lc)*(l02 - lc));
-    float wr10 = rcp(1.0 + kRange * (l10 - lc)*(l10 - lc));
-    float wr11 = 1.0;
-    float wr12 = rcp(1.0 + kRange * (l12 - lc)*(l12 - lc));
-    float wr20 = rcp(1.0 + kRange * (l20 - lc)*(l20 - lc));
-    float wr21 = rcp(1.0 + kRange * (l21 - lc)*(l21 - lc));
-    float wr22 = rcp(1.0 + kRange * (l22 - lc)*(l22 - lc));
-    float w00 = ws00*wr00, w01 = ws01*wr01, w02 = ws02*wr02;
-    float w10 = ws10*wr10, w11 = ws11*wr11, w12 = ws12*wr12;
-    float w20 = ws20*wr20, w21 = ws21*wr21, w22 = ws22*wr22;
-    float wsum = (w00+w01+w02+w10+w11+w12+w20+w21+w22);
+    // Spatial weights: base 1-2-1 kernel, blended toward flatter weights as SigmaS grows.
+    // SigmaS ≈ [1-2] → s in [0-0.75]
+    half s = (half)saturate((SigmaS - 1.0) * 0.75);
+    half ws00 = lerp(1.0h, 1.0h, s), ws01 = lerp(2.0h, 1.5h, s), ws02 = ws00;
+    half ws10 = ws01,               ws11 = lerp(4.0h, 2.0h, s),  ws12 = ws01;
+    half ws20 = ws00,               ws21 = ws01,                 ws22 = ws00;
 
-    float3 smooth = (c00*w00 + c01*w01 + c02*w02 +
-                     c10*w10 + c11*w11 + c12*w12 +
-                     c20*w20 + c21*w21 + c22*w22) / max(wsum, 1e-4);
+    half kRange = (half)(1.0 / (2.0 * (float)SigR * (float)SigR));
+    half wr00 = rcp(1.0h + kRange * (l00 - lc)*(l00 - lc));
+    half wr01 = rcp(1.0h + kRange * (l01 - lc)*(l01 - lc));
+    half wr02 = rcp(1.0h + kRange * (l02 - lc)*(l02 - lc));
+    half wr10 = rcp(1.0h + kRange * (l10 - lc)*(l10 - lc));
+    half wr11 = 1.0h;
+    half wr12 = rcp(1.0h + kRange * (l12 - lc)*(l12 - lc));
+    half wr20 = rcp(1.0h + kRange * (l20 - lc)*(l20 - lc));
+    half wr21 = rcp(1.0h + kRange * (l21 - lc)*(l21 - lc));
+    half wr22 = rcp(1.0h + kRange * (l22 - lc)*(l22 - lc));
 
-    float3 cs = lerp(c, smooth, saturate(BilateralStrength));
+    half w00 = ws00*wr00, w01 = ws01*wr01, w02 = ws02*wr02;
+    half w10 = ws10*wr10, w11 = ws11*wr11, w12 = ws12*wr12;
+    half w20 = ws20*wr20, w21 = ws21*wr21, w22 = ws22*wr22;
+    half wsum = (w00+w01+w02+w10+w11+w12+w20+w21+w22);
 
-    // Poseterize and ink edges
-    float3 cp = floor(cs * Steps + 0.5) / Steps;
-    float edgeAmt = saturate(EdgeStrength) * edgeMask;
-    float3 inked = lerp(cp, cp * EdgeTint, edgeAmt);
+    half3 smooth = (c00*w00 + c01*w01 + c02*w02 +
+                    c10*w10 + c11*w11 + c12*w12 +
+                    c20*w20 + c21*w21 + c22*w22) / max(wsum, 1e-4h);
 
-    // Paper and grain sampled in view UV which means they track the camera rect
-    float3 outCol = inked;
+    half3 cs = lerp(c, smooth, BilatBlend);
+
+    // Posterize - nearest levels
+    half3 cp = floor(cs * Steps + 0.5h) / Steps;
+
+    // Inking - apply EdgeStrength once
+    half3 inkBase = cp;
+    half3 inkTint = cp * (half3)EdgeTint; // multiplicative tint keeps tonal relation
+    half  edgeAmt = EdgeStr * edgeMask;
+    half3 inked   = lerp(inkBase, inkTint, edgeAmt);
+
+    // Paper & grain in view space; FLOW perturbs these UVs (not the scene sampling)
+    float2 vuv = (uv_c - ViewRectMinST) / max(ViewRectSizeST, 1e-6);
+    // flow (resolution-aware strength)
+    float2 fuv = vuv * FlowUVScale;
+    float2 f   = (FlowStrength > 0.0001) ? (Texture2DSample(FlowTex, FlowTexSampler, fuv).rg * 2.0 - 1.0) : 0.0.xx;
+    float2 vuvFlow = vuv + f * (FlowStrength * 0.02); // small view-space nudge; keep subtle
+
+    half3 outCol = inked;
+
+    if (PaperStrength > 0.001)
     {
-        float2 vuv = (uv_c - ViewRectMinST) / max(ViewRectSizeST, 1e-6); // use clamped center
-        if (PaperStrength > 0.001)
-        {
-            float p = Texture2DSample(PaperTex,  PaperTexSampler,  vuv * PaperUVScale).r;
-            outCol *= lerp(1.0, 0.9 + 0.2 * p, saturate(PaperStrength));
-        }
-        if (GrainStrength > 0.001)
-        {
-            float g = Texture2DSample(GrainTex,  GrainTexSampler,  vuv * GrainUVScale).r;
-            outCol *= (1.0 + (g - 0.5) * (GrainStrength * 0.6));
-        }
+        half p = (half)Texture2DSample(PaperTex,  PaperTexSampler,  vuvFlow * PaperUVScale).r;
+        outCol *= lerp(1.0h, 0.9h + 0.2h * p, (half)saturate(PaperStrength));
+    }
+    if (GrainStrength > 0.001)
+    {
+        half g = (half)Texture2DSample(GrainTex,  GrainTexSampler,  vuvFlow * GrainUVScale).r;
+        outCol *= (1.0h + (g - 0.5h) * (half)(GrainStrength * 0.6));
     }
 
-    if (abs(GammaAdjust - 1.0) > 1e-3) outCol = pow(saturate(outCol), GammaAdjust);
-    if (Desaturate > 0.0001) { float L = dot(outCol, Lw); outCol = lerp(outCol, L.xxx, saturate(Desaturate)); }
+    // Curve & optional desat
+    if (abs(Gamma - 1.0) > 1e-3) outCol = pow(saturate(outCol), (half)Gamma);
+    if (Desat > 0.0001) { half L = dot(outCol, Lw); outCol = lerp(outCol, L.xxx, Desat); }
 
-    return float4(saturate(outCol), 1.0);
+    return half4(saturate(outCol), 1.0h);
 }
