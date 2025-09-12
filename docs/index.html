@@ -2,32 +2,75 @@
 <html lang="en">
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Downtown Watercolor Before/After</title>
+<title>Vids Shader Library</title>
 
 <link rel="stylesheet"
   href="https://cdn.knightlab.com/libs/juxtapose/latest/css/juxtapose.css">
 <style>
   body { font-family: system-ui, sans-serif; margin: 0; padding: 2rem; }
   .wrap { max-width: 900px; margin: 0 auto; }
-  h1 { font-size: 1.25rem; margin-bottom: 1rem; }
+  h1, h2 { margin: 0 0 1rem; font-weight: 600; }
+  h1 { font-size: 1.5rem; }
+  h2 { font-size: 1.1rem; }
+  .section { margin-bottom: 2.5rem; }
+  .link-row { margin-top: .75rem; }
+
+  /* Make the title itself the permalink */
+  .permalink-title {
+    color: inherit;
+    text-decoration: none;
+  }
+  .permalink-title:hover,
+  .permalink-title:focus {
+    text-decoration: underline;
+  }
+
+  :target { scroll-margin-top: 80px; }
 </style>
 
 <div class="wrap">
-  <h1>Before / After</h1>
-  <div id="compare"></div>
-  <noscript>Enable JavaScript to view the interactive slider. Images:
-    <img src="before.jpg" alt="Before" width="45%"> 
-    <img src="after.jpg"  alt="After"  width="45%">
-  </noscript>
+  <!-- Watercolor parent section with anchor (title is the link) -->
+  <h1 id="watercolor">
+    <a class="permalink-title" href="#watercolor" aria-label="Permalink to Watercolor Effect">
+      Watercolor Effect
+    </a>
+  </h1>
+
+  <!-- Downtown -->
+  <div class="section">
+    <h2>Downtown Before and After</h2>
+    <div id="compare"></div>
+    <div class="link-row">
+      <a href="#" id="env-link-downtown">Link to environments used above</a>
+    </div>
+    <noscript>Enable JavaScript to view the interactive slider. Images:
+      <img src="DownTownWest_Original.png" alt="Before" width="45%">
+      <img src="DownTownWest_Watercolor.png" alt="After" width="45%">
+    </noscript>
+  </div>
+
+  <!-- Stylized Provencal -->
+  <div class="section">
+    <h2>Stylized Provencal Before and After</h2>
+    <div id="compare-provencal"></div>
+    <div class="link-row">
+      <a href="#" id="env-link-provencal">Link to environments used above</a>
+    </div>
+    <noscript>Enable JavaScript to view the interactive slider. Images:
+      <img src="StylizedProvencal_Original.png" alt="Before" width="45%">
+      <img src="StylizedProvencal_Watercolor.png" alt="After" width="45%">
+    </noscript>
+  </div>
 </div>
 
 <script src="https://cdn.knightlab.com/libs/juxtapose/latest/js/juxtapose.min.js"></script>
 <script>
   // Initialize once DOM is ready
   window.addEventListener('DOMContentLoaded', () => {
+    // Downtown slider
     new juxtapose.JXSlider('#compare', [
-      { src: 'DownTownWest_Original.png', label: 'Downtown Before' },
-      { src: 'DownTownWest_Watercolor.png',  label: 'Downtown After'  }
+      { src: 'DownTownWest_Original.png', label: 'Before' },
+      { src: 'DownTownWest_Watercolor.png', label: 'After' }
     ], {
       animate: true,
       showLabels: true,
@@ -36,6 +79,22 @@
       makeResponsive: true,
       mode: 'horizontal'
     });
+
+    // Stylized Provencal slider
+    new juxtapose.JXSlider('#compare-provencal', [
+      { src: 'StylizedProvencal_Original.png', label: 'Before' },
+      { src: 'StylizedProvencal_Watercolor.png',  label: 'After'  }
+    ], {
+      animate: true,
+      showLabels: true,
+      showCredits: false,
+      startingPosition: '50%',
+      makeResponsive: true,
+      mode: 'horizontal'
+    });
+
+    document.getElementById('env-link-downtown').href = 'https://www.fab.com/listings/0faf8b5d-7a5f-4fee-a297-7a8efaba8896';
+    document.getElementById('env-link-provencal').href = 'https://www.fab.com/listings/ced19ea1-31ed-437f-ae64-2b6b1561fede';
   });
 </script>
 </html>
