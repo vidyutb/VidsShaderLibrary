@@ -1,9 +1,14 @@
 <h1>Vids Library of Shaders</h1>
 
 <h2>Overview</h2>
-This is a repository for my personal Unreal shader library I have built up over time! I am aware that Unreal recommends to write materials/shaders in nodes but for the post process stuff where I need a kernel there is no chance I am copy pasting those many nodes nor debuggin that type of spaghetti so I choose to just keep it purely in hlsl. You may notice that there is a slight skew to making a lot of my shaders performant for mobile use case (or I atleast try to keep it in mind for my more expensive work) and thats just because in recent times I have done a lot more work on lower end embedded devices.
+This is a repository for my personal Unreal shader library I have built up over time, feel free to use it however you see fit! 
 
-Since some/a lot of these shaders are custom hlsl snippets I have also included mirroring ".usf" versions in the project's Shaders directory. These are not actually implemented as global shaders or compiled or used anywhere but it just makes it easier to read without having to open up the Unreal project.
+
+I am aware that Unreal recommends to write materials/shaders in nodes (and I do try and abide by that for the most part) but for the post process stuff where I need a kernel there is no chance I am copy pasting those many nodes nor debugging that type of spaghetti (and even if you collapse them into functions you end up with something really hard to navigate) so I choose to just keep it purely in hlsl.
+
+You may notice that there is a slight skew to making a lot of my shaders performant for mobile use case (or I atleast try to keep it in mind for my more expensive work) and thats just because in recent times I have done a lot more work on lower end embedded devices. But I do try and also note paths to make these more useful on desktop or higher end devices in my notes.
+
+Since some/a lot of these shaders are custom hlsl snippets I have also included mirroring ".usf" versions in the project's Shaders directory. These are not actually implemented as global shaders or compiled or used anywhere (yet) but it just makes it easier to read without having to open up the Unreal project.
 
 **Current Mainline is running on UE5.4**
 
@@ -25,7 +30,7 @@ This shader is built to be mobile friendly "out of the box" 😁. Just a warning
 - Use as low resolution textures for the paper, grain, and flowmaps
 - Majority of the effect comes from the palette + edge + paper so if you must remove features keep that in mind
 
-If on the other hand you wanna turn up the beauty knob and trade off performance just bump the kernel to a 5x5 or 7x7 if you really have the overhead and then use something like an anisotropic Kuwahara for a blur that is closer to a chunky brush patch. For something that is more temporally accurate (when you have a busy scene or high paced motion you want to perserve) you could try and run a screen space diffusion pass or accumulate the smoothed color (kinda how TAA works) to stabilize, if you get to the point of needing temporal consistency you would need to move this to a compute shader and use RDG to read the last frame otherwise you are forced to do a bunch of back and forth copying to render targets which is gonna tank perf in an real game setting.
+If on the other hand you wanna turn up the beauty knob and trade off performance just bump the kernel to a 5x5 or 7x7 if you really have the overhead and then use something like an anisotropic Kuwahara for a blur that is closer to a chunky brush patch. For something that is more temporally accurate (when you have a busy scene or high paced motion you want to preserve) you could try and run a screen space diffusion pass or accumulate the smoothed color (kinda how TAA works) to stabilize, if you get to the point of needing temporal consistency you would need to move this to a compute shader and use RDG to read the last frame otherwise you are forced to do a bunch of back and forth copying to render targets which is gonna tank perf in an real game setting.
 
 **To-Do**
 - Lock to worldspace to fix screen locked textures

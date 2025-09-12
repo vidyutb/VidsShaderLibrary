@@ -14,22 +14,26 @@
   h2 { font-size: 1.1rem; }
   .section { margin-bottom: 2.5rem; }
   .link-row { margin-top: .75rem; }
-  /* Nice permalink styling */
-  .permalink {
+
+  /* Make the title itself the permalink */
+  .permalink-title {
+    color: inherit;
     text-decoration: none;
-    margin-left: .5rem;
-    opacity: .5;
   }
-  .permalink:hover { opacity: 1; }
-  /* If you ever add a fixed header, this keeps anchors from hiding under it */
+  .permalink-title:hover,
+  .permalink-title:focus {
+    text-decoration: underline;
+  }
+
   :target { scroll-margin-top: 80px; }
 </style>
 
 <div class="wrap">
-  <!-- Watercolor parent section with anchor -->
+  <!-- Watercolor parent section with anchor (title is the link) -->
   <h1 id="watercolor">
-    Watercolor Effect
-    <a class="permalink" href="#watercolor" aria-label="Permalink to Watercolor Effect">#</a>
+    <a class="permalink-title" href="#watercolor" aria-label="Permalink to Watercolor Effect">
+      Watercolor Effect
+    </a>
   </h1>
 
   <!-- Downtown -->
@@ -89,7 +93,6 @@
       mode: 'horizontal'
     });
 
-    // Replace these '#' with your actual URLs
     document.getElementById('env-link-downtown').href = 'https://www.fab.com/listings/0faf8b5d-7a5f-4fee-a297-7a8efaba8896';
     document.getElementById('env-link-provencal').href = 'https://www.fab.com/listings/ced19ea1-31ed-437f-ae64-2b6b1561fede';
   });
