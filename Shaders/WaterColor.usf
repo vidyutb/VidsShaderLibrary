@@ -15,25 +15,28 @@ SCALARS
 VECTORS
 - float3 EdgeTint             // Color of the edges/lines for an inked effect
 
-FLOW (water drift / bleeding)
+FLOW
 - float     FlowUVScale       // (≈1-4) Tiling of the flow texture in view space; larger = finer swirls.
 - float     FlowStrength      // (0-1) Magnitude of UV perturbation (resolution-aware; keep subtle).
 - Texture2D FlowTex           // RG flow map; smooth vectors in 0-1 space
 
-PAPER (substrate modulation)
+PAPER
 - float     PaperUVScale      // (≈0.7-1.5) Tiling of the paper texture; too high can shimmer on motion.
 - float     PaperStrength     // (0-1) Multiplies subtle value variation to emulate paper fibers/tooth.
 - Texture2D PaperTex          // Some sort of grayscale paper scan
 
-GRAIN (pigment granulation)
+GRAIN
 - float     GrainUVScale      // (≈6-12) Tiling of blue-noise grain, higher means finer grain.
 - float     GrainStrength     // (0-1) Multiplies the grain/peppering in washes.
 - Texture2D GrainTex          // Ideally some sort of blue noise
 
-ASSET/PLATFORM TIPS
+TIPS
+- Avoid using pure black for the edge tint param unless you want a heavy inked effect
+matching the color to the overall lighting of your scene will make it less pronounced.
 - Android: use ASTC/ETC2 (R8 for Paper/Grain, RG8 for Flow), mips ON, sRGB OFF for all three.
-- Avoid reusing the same “noise” for Flow/Paper/Grain; they need different frequency content.
+- Avoid reusing the same “noise” for Flow/Paper/Grain
 - The Grain and Paper Texture prefer to be R8 while the Flow texture should be RG8 with all having no sRGB
+- Heightmaps work well for the paper if you want a pronounced effect
 ==============================================================================*/
 {
     const uint PPId = 14;  // SceneTexture::PostProcessInput0
